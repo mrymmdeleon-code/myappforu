@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Love App</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Cormorant Garamond',Georgia,serif;background:#d8cdc4;min-height:100vh;display:flex;align-items:center;justify-content:center;}
+#root{width:100%;max-width:420px;min-height:580px;background:linear-gradient(170deg,#f8f0e9 0%,#eeddd4 50%,#e6d0c5 100%);border-radius:28px;overflow:hidden;position:relative;display:flex;flex-direction:column;margin:1.5rem auto;box-shadow:0 12px 50px rgba(150,100,80,0.2);border:0.5px solid rgba(190,150,130,0.22);}
+.prog-bar{height:3px;background:rgba(180,130,110,0.13);width:100%;flex-shrink:0;}
+.prog-fill{height:3px;background:linear-gradient(90deg,#c4806a,#d8a898);width:0%;transition:width 0.6s ease;}
+.hcanvas{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0;}
+.fhead{position:absolute;border-radius:50%;object-fit:cover;border:2px solid rgba(190,140,120,0.45);animation:floatUp linear forwards;opacity:0.78;}
+.femoji{position:absolute;bottom:-30px;font-size:15px;animation:floatUp linear forwards;opacity:0.4;}
+@keyframes floatUp{0%{transform:translateY(0) scale(1) rotate(0deg);opacity:0.78;}100%{transform:translateY(-620px) scale(0.45) rotate(14deg);opacity:0;}}
+.page{display:none;flex:1;flex-direction:column;align-items:center;justify-content:center;padding:2rem 1.5rem;text-align:center;position:relative;z-index:1;animation:fadeIn 0.4s ease;}
+.page.on{display:flex;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+h1{font-family:'Playfair Display',serif;font-size:26px;font-weight:400;color:#3e2614;margin-bottom:0.9rem;line-height:1.35;font-style:italic;}
+h2{font-family:'Playfair Display',serif;font-size:21px;font-weight:400;color:#3e2614;margin-bottom:1rem;font-style:italic;}
+p.sub{font-family:'Cormorant Garamond',serif;font-size:15px;color:#8a6050;line-height:1.85;margin-bottom:0.3rem;font-style:italic;}
+p.plain{font-family:Arial,sans-serif;font-size:13px;color:#8a6050;line-height:1.8;margin-bottom:0.3rem;}
+.btn{margin-top:1rem;background:rgba(190,130,110,0.13);border:0.5px solid rgba(170,110,90,0.36);color:#6a3828;font-size:15px;padding:10px 30px;border-radius:999px;cursor:pointer;transition:background 0.22s,transform 0.1s;font-family:'Cormorant Garamond',serif;letter-spacing:0.8px;display:inline-block;}
+.btn:hover{background:rgba(190,130,110,0.24);}
+.btn:active{transform:scale(0.97);}
+.btn.pink{background:rgba(190,110,90,0.18);border-color:rgba(170,90,70,0.44);color:#5c2a18;}
+.btn.pink:hover{background:rgba(190,110,90,0.3);}
+.btn:disabled{opacity:0.5;cursor:not-allowed;}
+.vstack{display:flex;flex-direction:column;gap:10px;margin-top:1.4rem;width:100%;max-width:240px;}
+
+/* ENVELOPE */
+.env-wrap{width:220px;height:160px;margin:0 auto 1rem;position:relative;cursor:pointer;}
+.env-wrap svg{overflow:visible;filter:drop-shadow(0 8px 22px rgba(150,95,75,0.25));}
+#env-flap{transform-origin:110px 28px;transition:transform 0.7s cubic-bezier(0.4,0,0.2,1);}
+#seal-group{transition:opacity 0.25s ease,transform 0.3s ease;}
+#seal-crack{opacity:0;transition:opacity 0.2s ease 0.1s;}
+
+/* CODE INPUT */
+.code-input{width:210px;background:rgba(255,255,255,0.55);border:0.5px solid rgba(170,110,90,0.3);border-radius:14px;padding:14px 10px;color:#4e2010;font-size:28px;font-family:monospace;font-weight:700;letter-spacing:8px;text-align:center;outline:none;text-transform:uppercase;display:block;margin:0.8rem auto 0;}
+.code-input::placeholder{color:rgba(160,100,80,0.28);font-size:16px;letter-spacing:4px;font-weight:400;}
+.code-err{font-size:12px;color:#b04030;margin-top:8px;min-height:18px;font-family:Arial,sans-serif;}
+
+/* STATUS MESSAGE */
+.status{font-size:13px;color:#7a5040;margin-top:8px;min-height:20px;font-family:'Cormorant Garamond',serif;font-style:italic;}
+.status.ok{color:#6a8a50;}
+.status.err{color:#b04030;}
+.status.loading{color:#a07050;}
+
+/* EDITOR */
+.etabs{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin-bottom:0.9rem;}
+.etab{font-size:12px;padding:5px 12px;border-radius:999px;cursor:pointer;border:0.5px solid rgba(170,110,90,0.24);background:transparent;color:rgba(100,60,40,0.5);transition:all 0.2s;font-family:'Cormorant Garamond',serif;}
+.etab.on{background:rgba(190,120,100,0.18);color:#4e2010;border-color:rgba(170,90,70,0.44);}
+.esec{display:none;width:100%;max-width:300px;}
+.esec.on{display:block;}
+.flabel{font-size:11px;color:rgba(100,60,40,0.5);text-align:left;margin-bottom:3px;margin-top:9px;font-family:Arial,sans-serif;}
+.finput{width:100%;background:rgba(255,255,255,0.55);border:0.5px solid rgba(170,110,90,0.2);border-radius:8px;padding:8px 10px;color:#4e2010;font-size:13px;outline:none;font-family:Arial,sans-serif;}
+.finput::placeholder{color:rgba(150,90,70,0.33);}
+textarea.finput{resize:none;height:68px;line-height:1.5;}
+.scroll{overflow-y:auto;max-height:320px;width:100%;display:flex;flex-direction:column;align-items:center;padding-bottom:8px;}
+.hcircle{width:60px;height:60px;border-radius:50%;border:2px dashed rgba(190,130,110,0.44);background:rgba(190,130,110,0.08);display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer;flex-shrink:0;overflow:hidden;}
+.hcircle img{width:100%;height:100%;object-fit:cover;display:none;}
+.hrow{display:flex;align-items:center;gap:12px;margin-top:8px;}
+.hlabel{font-size:13px;color:rgba(100,60,40,0.68);text-align:left;line-height:1.55;font-family:'Cormorant Garamond',serif;}
+.hlabel b{color:#4e2010;font-weight:500;}
+.photo-row{display:flex;gap:8px;margin-top:8px;justify-content:center;}
+.pslot{width:82px;text-align:center;}
+.pthumb{width:82px;height:66px;border-radius:5px;border:1.5px dashed rgba(190,130,110,0.33);background:rgba(255,255,255,0.4);display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;overflow:hidden;}
+.pthumb img{width:100%;height:100%;object-fit:cover;display:none;border-radius:4px;}
+.pcap{width:82px;font-size:9px;margin-top:4px;background:rgba(255,255,255,0.44);border:0.5px solid rgba(170,110,90,0.18);border-radius:4px;padding:3px 5px;color:#4e2010;outline:none;font-family:Arial,sans-serif;}
+.pcap::placeholder{color:rgba(150,90,70,0.33);}
+.qblock{background:rgba(255,255,255,0.32);border-radius:8px;padding:10px;margin-top:8px;text-align:left;border:0.5px solid rgba(170,110,90,0.13);}
+.qblock .flabel{margin-top:4px;}
+
+/* GENERATED CODE */
+.genbox{background:rgba(255,255,255,0.52);border:0.5px solid rgba(180,110,90,0.3);border-radius:18px;padding:22px 30px;color:#4e2010;font-size:36px;font-family:monospace;font-weight:700;letter-spacing:11px;text-align:center;margin-top:12px;}
+.cpysuccess{font-size:13px;color:#6a8a50;margin-top:6px;min-height:18px;font-family:'Cormorant Garamond',serif;font-style:italic;}
+.ibox{background:rgba(255,255,255,0.36);border-radius:12px;padding:12px 16px;font-size:13px;color:#7a5040;line-height:2;text-align:left;max-width:300px;margin-top:10px;font-family:'Cormorant Garamond',serif;border:0.5px solid rgba(170,110,90,0.13);}
+.ibox b{color:#4e2010;}
+
+/* POLAROIDS */
+.polaroids{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-bottom:0.5rem;}
+.polaroid{background:#faf3ee;border-radius:3px;padding:8px 8px 28px;width:116px;transition:transform 0.25s;box-shadow:0 3px 12px rgba(150,100,80,0.14);}
+.polaroid:nth-child(1){transform:rotate(-2.5deg);}
+.polaroid:nth-child(2){transform:rotate(1deg);}
+.polaroid:nth-child(3){transform:rotate(-1.5deg);}
+.polaroid:hover{transform:rotate(0deg) scale(1.06);}
+.pcov{width:100px;height:88px;border-radius:2px;background:linear-gradient(135deg,#f0e4da,#e8d0c4);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer;}
+.pcov span:first-child{font-size:22px;}
+.pcov span:last-child{font-size:9px;color:#9a6a58;font-weight:500;font-family:Arial,sans-serif;}
+.pimg{width:100px;height:88px;border-radius:2px;object-fit:cover;display:none;}
+.plbl{font-size:10px;color:#8a5a48;margin-top:5px;font-weight:400;text-align:center;font-family:'Cormorant Garamond',serif;font-style:italic;}
+.pcaption{font-size:9px;color:#b07060;margin-top:2px;min-height:16px;display:none;text-align:center;line-height:1.3;font-family:'Cormorant Garamond',serif;font-style:italic;}
+.polaroid.rev .pcov{display:none;}
+.polaroid.rev .pimg{display:block;}
+.polaroid.rev .pcaption{display:block;}
+
+/* QUIZ */
+.qquestion{font-family:'Playfair Display',serif;font-size:17px;font-weight:400;color:#3e2614;margin-bottom:1.1rem;line-height:1.5;font-style:italic;}
+.qopts{display:flex;flex-direction:column;gap:9px;width:100%;max-width:280px;}
+.qbtn{background:rgba(255,255,255,0.48);border:0.5px solid rgba(170,110,90,0.28);color:#6a3828;font-size:15px;padding:10px 16px;border-radius:9px;cursor:pointer;text-align:left;transition:background 0.15s;font-family:'Cormorant Garamond',serif;}
+.qbtn:hover{background:rgba(255,255,255,0.7);}
+.qbtn.ok{background:rgba(110,170,110,0.2);border-color:rgba(90,150,90,0.44);color:#3a5a28;}
+.qbtn.no{background:rgba(200,100,80,0.15);border-color:rgba(180,80,60,0.3);color:#702818;}
+.qfb{font-size:15px;color:#7a4a38;min-height:20px;margin-bottom:0.7rem;font-family:'Cormorant Garamond',serif;font-style:italic;}
+.qcount{font-size:13px;color:rgba(100,60,40,0.46);margin-bottom:0.9rem;font-family:'Cormorant Garamond',serif;font-style:italic;}
+.finalheart{font-size:54px;margin-bottom:1rem;animation:pulse 1.6s ease-in-out infinite;}
+@keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.13);}}
+.fileinput{display:none;}
+</style>
+</head>
+<body>
+<div id="root">
+  <div class="prog-bar"><div class="prog-fill" id="prog"></div></div>
+  <div class="hcanvas" id="hcanvas"></div>
+
+  <!-- ① LANDING -->
+  <div class="page on" id="p-landing">
+    <div class="env-wrap" id="env-wrap">
+      <svg width="220" height="160" viewBox="0 0 220 160" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="gBody" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#f6ede4"/><stop offset="100%" stop-color="#e9d8cc"/>
+          </linearGradient>
+          <linearGradient id="gFlap" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#ecddd2"/><stop offset="100%" stop-color="#d9c5b5"/>
+          </linearGradient>
+          <linearGradient id="gLeft" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#e5d0c3"/><stop offset="100%" stop-color="#eeddd2"/>
+          </linearGradient>
+          <linearGradient id="gRight" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#eeddd2"/><stop offset="100%" stop-color="#ddc9bb"/>
+          </linearGradient>
+          <linearGradient id="gBottom" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#e5d2c5"/><stop offset="100%" stop-color="#d8c4b5"/>
+          </linearGradient>
+          <linearGradient id="gSeal" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#c87858"/><stop offset="100%" stop-color="#a85a38"/>
+          </linearGradient>
+        </defs>
+        <rect x="5" y="28" width="210" height="124" rx="7" fill="url(#gBody)" stroke="rgba(170,130,110,0.3)" stroke-width="0.8"/>
+        <line x1="5" y1="40" x2="215" y2="40" stroke="rgba(170,130,110,0.07)" stroke-width="0.7"/>
+        <line x1="5" y1="52" x2="215" y2="52" stroke="rgba(170,130,110,0.07)" stroke-width="0.7"/>
+        <line x1="5" y1="64" x2="215" y2="64" stroke="rgba(170,130,110,0.07)" stroke-width="0.7"/>
+        <line x1="5" y1="76" x2="215" y2="76" stroke="rgba(170,130,110,0.07)" stroke-width="0.7"/>
+        <line x1="5" y1="88" x2="215" y2="88" stroke="rgba(170,130,110,0.07)" stroke-width="0.7"/>
+        <line x1="5" y1="100" x2="215" y2="100" stroke="rgba(170,130,110,0.07)" stroke-width="0.7"/>
+        <line x1="5" y1="112" x2="215" y2="112" stroke="rgba(170,130,110,0.07)" stroke-width="0.7"/>
+        <line x1="5" y1="124" x2="215" y2="124" stroke="rgba(170,130,110,0.07)" stroke-width="0.7"/>
+        <line x1="5" y1="136" x2="215" y2="136" stroke="rgba(170,130,110,0.07)" stroke-width="0.7"/>
+        <polygon points="5,28 5,152 110,96" fill="url(#gLeft)" stroke="rgba(170,130,110,0.15)" stroke-width="0.6"/>
+        <polygon points="215,28 215,152 110,96" fill="url(#gRight)" stroke="rgba(170,130,110,0.15)" stroke-width="0.6"/>
+        <polygon points="5,152 215,152 110,96" fill="url(#gBottom)" stroke="rgba(170,130,110,0.18)" stroke-width="0.6"/>
+        <g id="env-flap">
+          <polygon points="5,28 215,28 110,88" fill="url(#gFlap)" stroke="rgba(170,130,110,0.24)" stroke-width="0.8"/>
+        </g>
+        <g id="seal-group">
+          <circle cx="110" cy="96" r="18" fill="url(#gSeal)" opacity="0.95"/>
+          <circle cx="110" cy="96" r="14" fill="none" stroke="rgba(255,220,200,0.25)" stroke-width="1"/>
+          <path d="M110,103 C110,103 98,95 98,88 C98,83 103,80 110,86 C117,80 122,83 122,88 C122,95 110,103 110,103 Z" fill="rgba(255,230,210,0.55)"/>
+          <g id="seal-crack" style="opacity:0;transition:opacity 0.2s ease;">
+            <line x1="110" y1="78" x2="106" y2="86" stroke="rgba(80,30,10,0.5)" stroke-width="1" stroke-linecap="round"/>
+            <line x1="110" y1="78" x2="114" y2="85" stroke="rgba(80,30,10,0.5)" stroke-width="0.8" stroke-linecap="round"/>
+            <line x1="106" y1="86" x2="100" y2="90" stroke="rgba(80,30,10,0.4)" stroke-width="0.7" stroke-linecap="round"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <h1 style="margin-bottom:0.3rem;">my love app</h1>
+    <p class="sub" style="color:rgba(120,75,55,0.62);">Are you the one sending or receiving?</p>
+    <div class="vstack">
+      <button class="btn pink" onclick="openEnvelope('editor')">✏️ I'm making this for someone</button>
+      <button class="btn" onclick="openEnvelope('code')">💌 I received a love code</button>
+    </div>
+  </div>
+
+  <!-- ② CODE ENTRY -->
+  <div class="page" id="p-code">
+    <h2>Enter your love code 💌</h2>
+    <p class="sub">Type the short code your person sent you</p>
+    <input class="code-input" id="code-input" placeholder="XXXX" maxlength="9"
+      oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9-]/g,'')"/>
+    <div class="code-err" id="code-err"></div>
+    <div class="status loading" id="load-status"></div>
+    <button class="btn pink" id="load-btn" onclick="loadCode()" style="margin-top:1rem;">Open my love app 💗</button>
+    <button class="btn" onclick="showPage('p-landing')" style="margin-top:0.5rem;font-size:13px;opacity:0.6;">← Back</button>
+  </div>
+
+  <!-- ③ EDITOR -->
+  <div class="page" id="p-editor">
+    <h2 style="font-size:18px;margin-bottom:0.6rem;">Customize your app ✏️</h2>
+    <div class="etabs">
+      <button class="etab on" onclick="etab(0)">Home</button>
+      <button class="etab" onclick="etab(1)">About</button>
+      <button class="etab" onclick="etab(2)">Face</button>
+      <button class="etab" onclick="etab(3)">Photos</button>
+      <button class="etab" onclick="etab(4)">Quiz</button>
+      <button class="etab" onclick="etab(5)">Final</button>
+    </div>
+    <div class="scroll">
+      <div class="esec on" id="es0">
+        <div class="flabel">App title</div><input class="finput" id="e-title" value="my love app"/>
+        <div class="flabel">Subtitle line 1</div><input class="finput" id="e-s1" value="A little corner of the internet"/>
+        <div class="flabel">Subtitle line 2</div><input class="finput" id="e-s2" value="made with so much love — just for you"/>
+      </div>
+      <div class="esec" id="es1">
+        <div class="flabel">Section title</div><input class="finput" id="e-atitle" value="About you 💖"/>
+        <div class="flabel">Reason 1</div><input class="finput" id="e-r1" value="You deal with me… which already deserves an award"/>
+        <div class="flabel">Reason 2</div><input class="finput" id="e-r2" value="You're lucky I like you this much 😌"/>
+        <div class="flabel">Reason 3</div><input class="finput" id="e-r3" value="You match my energy (which is honestly impressive)"/>
+        <div class="flabel">Reason 4</div><input class="finput" id="e-r4" value="You're the reason I smile at my phone like an idiot"/>
+        <div class="flabel">Reason 5</div><input class="finput" id="e-r5" value="You're not perfect… but you're perfect for me"/>
+      </div>
+      <div class="esec" id="es2">
+        <div class="flabel">Their floating head 😭</div>
+        <div class="hrow">
+          <div class="hcircle" onclick="document.getElementById('fh').click()">
+            <span id="hemoji">🧑</span><img id="hprev"/>
+          </div>
+          <div class="hlabel"><b>Tap to upload</b><br>Their face floats<br>across the background 💗</div>
+        </div>
+        <input class="fileinput" type="file" accept="image/*" id="fh" onchange="loadHead(this)"/>
+        <p class="sub" style="margin-top:10px;font-size:12px;color:rgba(140,90,70,0.48);">Best with a close-up selfie</p>
+      </div>
+      <div class="esec" id="es3">
+        <div class="flabel">Memory photos + captions</div>
+        <div class="photo-row">
+          <div class="pslot">
+            <div class="pthumb" onclick="document.getElementById('fp0').click()"><span>📷</span><img id="pp0"/></div>
+            <input class="pcap" id="pc0" placeholder="Caption…" value="Our first chaos moment 😭"/>
+            <input class="fileinput" type="file" accept="image/*" id="fp0" onchange="loadMemPhoto(0,this)"/>
+          </div>
+          <div class="pslot">
+            <div class="pthumb" onclick="document.getElementById('fp1').click()"><span>📷</span><img id="pp1"/></div>
+            <input class="pcap" id="pc1" placeholder="Caption…" value="The day I knew I liked you 💗"/>
+            <input class="fileinput" type="file" accept="image/*" id="fp1" onchange="loadMemPhoto(1,this)"/>
+          </div>
+          <div class="pslot">
+            <div class="pthumb" onclick="document.getElementById('fp2').click()"><span>📷</span><img id="pp2"/></div>
+            <input class="pcap" id="pc2" placeholder="Caption…" value="That late night conversation 🥺"/>
+            <input class="fileinput" type="file" accept="image/*" id="fp2" onchange="loadMemPhoto(2,this)"/>
+          </div>
+        </div>
+      </div>
+      <div class="esec" id="es4">
+        <p class="plain" style="font-size:11px;color:rgba(140,90,70,0.52);margin-top:4px;">Edit questions. Mark the correct answer (1, 2 or 3).</p>
+        <div id="qeditor"></div>
+      </div>
+      <div class="esec" id="es5">
+        <div class="flabel">Final title</div><input class="finput" id="e-ftitle" value="You survived the app"/>
+        <div class="flabel">Final message</div>
+        <textarea class="finput" id="e-fbody">But now you're stuck with me forever.
+
+Thank you for being my favorite person.</textarea>
+      </div>
+    </div>
+    <div class="status" id="save-status"></div>
+    <button class="btn pink" id="save-btn" onclick="saveToCloud()" style="margin-top:0.6rem;">Save & get love code 💗</button>
+  </div>
+
+  <!-- ④ GENERATED CODE -->
+  <div class="page" id="p-gen">
+    <h2>Your love code is ready 💌</h2>
+    <div class="genbox" id="genbox"></div>
+    <button class="btn" onclick="copyCode()" style="margin-top:0.8rem;">Copy code</button>
+    <div class="cpysuccess" id="cpysuccess"></div>
+    <div class="ibox">
+      <b>How to share:</b><br>
+      1. Copy the short code above<br>
+      2. Send your partner your <b>GitHub link</b> + this code<br>
+      3. They open the link → tap "I received a love code"<br>
+      4. They type the code → your app loads 💗<br><br>
+      <span style="color:rgba(180,100,60,0.75);font-size:12px;">✓ Works from any browser, anywhere</span>
+    </div>
+    <button class="btn" onclick="showPage('p-editor')" style="margin-top:0.8rem;font-size:13px;opacity:0.58;">← Edit more</button>
+  </div>
+
+  <!-- ⑤ RECEIVER: HOME -->
+  <div class="page" id="p-rhome">
+    <div style="font-size:48px;margin-bottom:1rem;">💗</div>
+    <h1 id="r-title">my love app</h1>
+    <p class="sub" id="r-s1">A little corner of the internet</p>
+    <p class="sub" id="r-s2">made with so much love — just for you</p>
+    <button class="btn pink" onclick="rNext()">Start →</button>
+  </div>
+
+  <!-- ⑥ RECEIVER: ABOUT -->
+  <div class="page" id="p-rabout">
+    <h2 id="r-atitle">About you 💖</h2>
+    <div id="r-reasons"></div>
+    <button class="btn pink" onclick="rNext()">Next →</button>
+  </div>
+
+  <!-- ⑦ RECEIVER: MEMORIES -->
+  <div class="page" id="p-rmem">
+    <h2>Memories 📸</h2>
+    <div class="polaroids">
+      <div class="polaroid" id="rp0">
+        <div class="pcov" onclick="rReveal(0)"><span>💌</span><span>Tap to reveal</span></div>
+        <img class="pimg" id="ri0"/><div class="plbl" id="rl0">tap to reveal</div><div class="pcaption" id="rc0"></div>
+      </div>
+      <div class="polaroid" id="rp1">
+        <div class="pcov" onclick="rReveal(1)"><span>💌</span><span>Tap to reveal</span></div>
+        <img class="pimg" id="ri1"/><div class="plbl" id="rl1">tap to reveal</div><div class="pcaption" id="rc1"></div>
+      </div>
+      <div class="polaroid" id="rp2">
+        <div class="pcov" onclick="rReveal(2)"><span>💌</span><span>Tap to reveal</span></div>
+        <img class="pimg" id="ri2"/><div class="plbl" id="rl2">tap to reveal</div><div class="pcaption" id="rc2"></div>
+      </div>
+    </div>
+    <button class="btn pink" onclick="rNext()">Next →</button>
+  </div>
+
+  <!-- ⑧ RECEIVER: QUIZ -->
+  <div class="page" id="p-rquiz">
+    <h2>Do you know me? 🎮</h2>
+    <div class="qcount" id="qcount"></div>
+    <div class="qquestion" id="qquestion"></div>
+    <div class="qfb" id="qfb"></div>
+    <div class="qopts" id="qopts"></div>
+  </div>
+
+  <!-- ⑨ RECEIVER: FINAL -->
+  <div class="page" id="p-rfinal">
+    <div class="finalheart">💗</div>
+    <h1 id="r-ftitle">You survived the app</h1>
+    <p class="sub" id="r-fbody" style="max-width:260px;white-space:pre-line;">But now you're stuck with me forever.
+
+Thank you for being my favorite person.</p>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+let headURL=null, memPhotos=[null,null,null];
+let quizDef=[
+  {q:"What's my toxic trait?",opts:["Overthinking 24/7","Being too perfect","Loving you too much"],correct:0},
+  {q:"What do I always crave?",opts:["Good food","You, obviously","A little drama"],correct:1},
+  {q:"Who fell first?",opts:["Me, definitely","You, don't deny it","We don't talk about it"],correct:2}
+];
+let rPages=['p-rhome','p-rabout','p-rmem','p-rquiz','p-rfinal'];
+let rCur=0, rQuiz=[], rQi=0;
+
+// ── PAGE ──
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+}
+
+// ── ENVELOPE ANIMATION ──
+function openEnvelope(dest){
+  const flap=document.getElementById('env-flap');
+  const seal=document.getElementById('seal-group');
+  const crack=document.getElementById('seal-crack');
+  crack.style.opacity='1';
+  setTimeout(()=>{
+    flap.style.transformOrigin='110px 28px';
+    flap.style.transition='transform 0.7s cubic-bezier(0.4,0,0.2,1)';
+    flap.style.transform='rotateX(-175deg)';
+    seal.style.opacity='0';
+    seal.style.transform='scale(0.4) translateY(-12px)';
+    seal.style.transition='opacity 0.25s ease, transform 0.3s ease';
+    setTimeout(()=>{
+      if(dest==='editor'){startEditor();}
+      else{showPage('p-code');document.getElementById('code-err').textContent='';document.getElementById('load-status').textContent='';document.getElementById('code-input').value='';}
+      setTimeout(()=>{
+        flap.style.transform='';
+        seal.style.opacity='';
+        seal.style.transform='';
+        crack.style.opacity='0';
+      },400);
+    },650);
+  },220);
+}
+
+function startEditor(){buildQEditor();showPage('p-editor');}
+
+// ── EDITOR TABS ──
+const esecs=['es0','es1','es2','es3','es4','es5'];
+function etab(i){
+  esecs.forEach((s,j)=>{
+    document.getElementById(s).classList.toggle('on',j===i);
+    document.querySelectorAll('.etab')[j].classList.toggle('on',j===i);
+  });
+}
+
+// ── HEAD UPLOAD ──
+function loadHead(input){
+  if(!input.files||!input.files[0])return;
+  const r=new FileReader();
+  r.onload=e=>{
+    const img=new Image();
+    img.onload=()=>{
+      const c=document.createElement('canvas');c.width=200;c.height=200;
+      const ctx=c.getContext('2d');
+      const s=Math.min(img.width,img.height);
+      const sx=(img.width-s)/2;
+      ctx.beginPath();ctx.arc(100,100,100,0,Math.PI*2);ctx.clip();
+      ctx.drawImage(img,sx,0,s,s*0.75,0,0,200,200);
+      headURL=c.toDataURL('image/png');
+      document.getElementById('hprev').src=headURL;
+      document.getElementById('hprev').style.display='block';
+      document.getElementById('hemoji').style.display='none';
+    };
+    img.src=e.target.result;
+  };
+  r.readAsDataURL(input.files[0]);
+}
+
+// ── MEMORY PHOTOS ──
+function loadMemPhoto(i,input){
+  if(!input.files||!input.files[0])return;
+  const r=new FileReader();
+  r.onload=e=>{
+    memPhotos[i]=e.target.result;
+    const p=document.getElementById('pp'+i);
+    p.src=e.target.result;p.style.display='block';
+    p.parentElement.querySelector('span').style.display='none';
+  };
+  r.readAsDataURL(input.files[0]);
+}
+
+// ── QUIZ EDITOR ──
+function buildQEditor(){
+  const w=document.getElementById('qeditor');w.innerHTML='';
+  quizDef.forEach((q,qi)=>{
+    const d=document.createElement('div');d.className='qblock';
+    d.innerHTML=`<div class="flabel">Question ${qi+1}</div><input class="finput" id="qq${qi}" value="${q.q}" style="font-size:12px;"/>
+    <div class="flabel">Option 1</div><input class="finput" id="qo${qi}0" value="${q.opts[0]}" style="font-size:12px;"/>
+    <div class="flabel">Option 2</div><input class="finput" id="qo${qi}1" value="${q.opts[1]}" style="font-size:12px;"/>
+    <div class="flabel">Option 3</div><input class="finput" id="qo${qi}2" value="${q.opts[2]}" style="font-size:12px;"/>
+    <div class="flabel">Correct (1, 2 or 3)</div><input class="finput" id="qc${qi}" value="${q.correct+1}" style="width:60px;font-size:12px;"/>`;
+    w.appendChild(d);
+  });
+}
+function readQuiz(){
+  return quizDef.map((_,qi)=>({
+    q:document.getElementById('qq'+qi).value,
+    opts:[0,1,2].map(oi=>document.getElementById('qo'+qi+oi).value),
+    correct:Math.max(0,Math.min(2,parseInt(document.getElementById('qc'+qi).value||'1')-1))
+  }));
+}
+
+function copyCode(){
+  const t=document.getElementById('genbox').textContent;
+  navigator.clipboard.writeText(t).then(()=>{
+    document.getElementById('cpysuccess').textContent='✓ Copied! Send this to your partner 💗';
+  }).catch(()=>{
+    document.getElementById('cpysuccess').textContent='Long press the code above to copy it';
+  });
+}
+
+// ── BASE36 ENCODE/DECODE (to turn blobId into short code) ──
+function toBase36(numStr){
+  let n=BigInt(numStr);
+  if(n===0n)return'0';
+  const chars='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  let r='';
+  while(n>0n){r=chars[Number(n%36n)]+r;n=n/36n;}
+  return r;
+}
+function fromBase36(s){
+  const chars='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  let n=0n;
+  for(const ch of s.toUpperCase()){
+    const i=chars.indexOf(ch);
+    if(i<0)throw new Error('bad char');
+    n=n*36n+BigInt(i);
+  }
+  return n.toString();
+}
+
+// ── LOAD CODE (fetch from JSONBlob using encoded blobId) ──
+async function loadCode(){
+  let raw=document.getElementById('code-input').value.trim().toUpperCase().replace(/-/g,'');
+  if(!raw||raw.length<4){document.getElementById('code-err').textContent='Enter the code your partner sent you.';return;}
+
+  const btn=document.getElementById('load-btn');
+  const status=document.getElementById('load-status');
+  const err=document.getElementById('code-err');
+  btn.disabled=true;
+  err.textContent='';
+  status.className='status loading';
+  status.textContent='Finding your love app… 🌸';
+
+  try{
+    const blobId=fromBase36(raw);
+    const res=await fetch('https://jsonblob.com/api/jsonBlob/'+blobId,{
+      headers:{'Accept':'application/json'}
+    });
+    if(!res.ok)throw new Error('not found');
+    const data=await res.json();
+    applyData(data);
+    rCur=0;
+    document.getElementById('prog').style.width='0%';
+    status.textContent='';
+    btn.disabled=false;
+    showPage('p-rhome');
+  }catch(e){
+    status.className='status err';
+    status.textContent='';
+    err.textContent='Code not found. Double-check the code and try again 💗';
+    btn.disabled=false;
+  }
+}
+
+// ── APPLY DATA ──
+function applyData(d){
+  document.getElementById('r-title').textContent=d.title||'my love app';
+  document.getElementById('r-s1').textContent=d.s1||'';
+  document.getElementById('r-s2').textContent=d.s2||'';
+  document.getElementById('r-atitle').textContent=d.atitle||'About you 💖';
+  const rr=document.getElementById('r-reasons');rr.innerHTML='';
+  (d.reasons||[]).forEach(r=>{if(!r)return;const p=document.createElement('p');p.className='sub';p.textContent=r;rr.appendChild(p);});
+  headURL=d.head||null;
+  (d.photos||[]).forEach((src,i)=>{if(src){document.getElementById('ri'+i).src=src;document.getElementById('rp'+i).dataset.hasphoto='1';}});
+  (d.captions||[]).forEach((c,i)=>{document.getElementById('rc'+i).textContent=c||'';});
+  rQuiz=d.quiz||quizDef;
+  document.getElementById('r-ftitle').textContent=d.ftitle||'You survived the app';
+  document.getElementById('r-fbody').textContent=d.fbody||'Thank you for being my favorite person.';
+}
+
+// ── RECEIVER NAV ──
+function rNext(){
+  rCur++;const id=rPages[rCur];
+  showPage(id);
+  document.getElementById('prog').style.width=(rCur/(rPages.length-1)*100)+'%';
+  if(id==='p-rquiz')initQuiz();
+}
+function rReveal(i){
+  const pol=document.getElementById('rp'+i);
+  if(!pol.dataset.hasphoto)return;
+  pol.classList.add('rev');
+  document.getElementById('rl'+i).textContent='💗';
+}
+
+// ── QUIZ ──
+function initQuiz(){rQi=0;showQ();}
+function showQ(){
+  const q=rQuiz[rQi];
+  document.getElementById('qcount').textContent='Question '+(rQi+1)+' of '+rQuiz.length;
+  document.getElementById('qquestion').textContent=q.q;
+  document.getElementById('qfb').textContent='';
+  const o=document.getElementById('qopts');o.innerHTML='';
+  q.opts.forEach((opt,i)=>{
+    const b=document.createElement('button');b.className='qbtn';b.textContent=opt;
+    b.onclick=()=>ansQ(b,i,q);o.appendChild(b);
+  });
+}
+function ansQ(btn,i,q){
+  document.querySelectorAll('.qbtn').forEach(b=>b.onclick=null);
+  const ok=i===q.correct;
+  btn.classList.add(ok?'ok':'no');
+  document.getElementById('qfb').textContent=ok?'✓ Correct 💗':'✗ Wrong, but I still love you 🙄';
+  setTimeout(()=>{rQi++;if(rQi<rQuiz.length)showQ();else rNext();},1400);
+}
+
+// ── FLOATING HEADS / PETALS ──
+const floatEmoji=['🌸','🌷','✨','💕','🍂'];
+setInterval(()=>{
+  const cv=document.getElementById('hcanvas');
+  if(headURL){
+    const h=document.createElement('img');h.className='fhead';h.src=headURL;
+    const sz=Math.round(28+Math.random()*22);
+    h.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*88}%;bottom:-50px;animation-duration:${(5+Math.random()*4).toFixed(1)}s;`;
+    cv.appendChild(h);setTimeout(()=>h.remove(),9500);
+  }else{
+    const h=document.createElement('span');h.className='femoji';
+    h.textContent=floatEmoji[Math.floor(Math.random()*floatEmoji.length)];
+    h.style.cssText=`left:${Math.random()*96}%;animation-duration:${(5+Math.random()*4).toFixed(1)}s;`;
+    cv.appendChild(h);setTimeout(()=>h.remove(),9000);
+  }
+},1000);
+
+// ── OVERRIDE saveToCloud with base36 version ──
+async function saveToCloud(){
+  const btn=document.getElementById('save-btn');
+  const status=document.getElementById('save-status');
+  btn.disabled=true;
+  status.className='status loading';
+  status.textContent='Saving your love to the cloud… 🌸';
+  const data={
+    title:document.getElementById('e-title').value,
+    s1:document.getElementById('e-s1').value,
+    s2:document.getElementById('e-s2').value,
+    atitle:document.getElementById('e-atitle').value,
+    reasons:[1,2,3,4,5].map(i=>document.getElementById('e-r'+i).value),
+    head:headURL,photos:memPhotos,
+    captions:[0,1,2].map(i=>document.getElementById('pc'+i).value),
+    quiz:readQuiz(),
+    ftitle:document.getElementById('e-ftitle').value,
+    fbody:document.getElementById('e-fbody').value
+  };
+  try{
+    const res=await fetch('https://jsonblob.com/api/jsonBlob',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Accept':'application/json'},
+      body:JSON.stringify(data)
+    });
+    if(!res.ok)throw new Error('fail');
+    const loc=res.headers.get('Location');
+    const blobId=loc.split('/').pop();
+    // encode blobId as base36 — this IS the code, fully self-contained, no lookup needed
+    const code=toBase36(blobId);
+    status.className='status ok';
+    status.textContent='Saved! Your love is in the cloud ✓';
+    btn.disabled=false;
+    document.getElementById('genbox').textContent=code;
+    document.getElementById('cpysuccess').textContent='';
+    showPage('p-gen');
+  }catch(err){
+    status.className='status err';
+    status.textContent='Could not save. Check your internet connection and try again.';
+    btn.disabled=false;
+  }
+}
+document.getElementById('save-btn').onclick=saveToCloud;
+</script>
+</body>
+</html>
